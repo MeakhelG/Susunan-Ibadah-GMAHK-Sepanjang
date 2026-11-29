@@ -288,6 +288,22 @@ function updateCurrentDate() {
     }
 }
 
+async function fetchAdminZoomMeetingSettings() {
+    if (!supabaseClient || !currentAdminSession) {
+        throw new Error("Sesi admin Supabase tidak aktif.");
+    }
+
+    const { data, error } = await supabaseClient
+        .from("Tabel Zoom Meeting")
+        .select("link, meeting_id, passcode")
+        .eq("id", 1)
+        .maybeSingle();
+
+    if (error) throw error;
+    if (!data) return null;
+    return data;
+}
+
 /**
  * Inisialisasi Awal Aplikasi
  */
@@ -808,6 +824,11 @@ function renderActiveAcara() {
                     resetBtn.style.display = (isAdmin && (overrides || appState.isEditingSementara)) ? "inline-flex" : "none";
                 }
 
+                const copyWaBtn = document.querySelector(".copy-wa-header-btn");
+                if (copyWaBtn) {
+                    copyWaBtn.style.display = isAdmin ? "inline-flex" : "none";
+                }
+
                 let currentGroupContainer = null;
 
                 data.timeline.forEach((item, itemIndex) => {
@@ -1066,7 +1087,9 @@ function copyAccount(elementId, bankName) {
 /**
  * Menyalin Susunan Ibadah Aktif ke Format WA
  */
-function copyScheduleText() {
+async function copyScheduleText() {
+    if (!currentAdminSession) return;
+
     const program = appState.currentProgramAcara;
     const dataList = scheduleData[program];
     if (!dataList || dataList.length === 0) return;
@@ -1088,7 +1111,27 @@ function copyScheduleText() {
     } else if (program === "pa") {
         waText = buildPaWaFormatFromTimeline(activeTimeline, data.dateDisplay);
     } else if (program === "rabu") {
-        waText = buildRabuWaFormatFromTimeline(activeTimeline, data.dateDisplay);
+        try {
+            const zoomSettings = await fetchAdminZoomMeetingSettings();
+            waText = buildRabuWaFormatFromTimeline(activeTimeline, data.dateDisplay, zoomSettings);
+        } catch (error) {
+            console.error("Gagal memuat kredensial Zoom untuk format WhatsApp:", error);
+            Swal.fire({
+                icon: "error",
+                title: "Gagal memuat data Zoom",
+                text: "Periksa koneksi dan izin akses Supabase, lalu coba lagi."
+            });
+            return;
+        }
+
+        if (!waText) {
+            Swal.fire({
+                icon: "warning",
+                title: "Data Zoom belum lengkap",
+                text: "Lengkapi link, Meeting ID, dan passcode di Dashboard Admin."
+            });
+            return;
+        }
     }
 
     copyToClipboard(waText, () => {
@@ -1337,6 +1380,8 @@ async function fetchDataFromSupabase() {
     }
 
     try {
+        await fetchPublicZoomMeetingSettings();
+
         // Ambil data POS, SS, Khotbah, PA, Tabel Override Susunan, serta Tabel LSEL & AYS
         fetchLselData();
         fetchAysData();
@@ -1583,6 +1628,45 @@ async function fetchDataFromSupabase() {
     } catch (e) {
         console.error("❌ Gagal total sinkronisasi Supabase:", e);
     }
+}
+
+async function fetchPublicZoomMeetingSettings() {
+    try {
+        const { data, error } = await supabaseClient
+            .from("Tabel Zoom Meeting")
+            .select("meeting_id")
+            .maybeSingle();
+
+        if (error) throw error;
+
+        const meetingIdEl = document.getElementById("zoomMeetingId");
+        const joinLinkEl = document.getElementById("zoomJoinLink");
+        const joinUrl = data ? getZoomJoinUrl(data.meeting_id) : null;
+
+        if (meetingIdEl) {
+            meetingIdEl.textContent = data && data.meeting_id ? data.meeting_id : "-";
+        }
+        if (joinLinkEl) {
+            if (joinUrl) {
+                joinLinkEl.href = joinUrl;
+                joinLinkEl.style.display = "inline-flex";
+            } else {
+                joinLinkEl.removeAttribute("href");
+                joinLinkEl.style.display = "none";
+            }
+        }
+    } catch (error) {
+        console.error("Gagal memuat informasi Zoom publik dari Supabase:", error);
+    }
+}
+
+function getZoomJoinUrl(meetingId) {
+    if (typeof meetingId !== "string") return null;
+
+    const numericMeetingId = meetingId.replace(/\D/g, "");
+    if (!/^\d{9,13}$/.test(numericMeetingId)) return null;
+
+    return `https://zoom.us/j/${numericMeetingId}`;
 }
 
 // Helper Perhitungan Otomatis Sabat ke-N & Triwulan (TW)
@@ -2419,17 +2503,24 @@ function buildPaWaFormatFromTimeline(timeline, dateDisplay) {
     return text;
 }
 
-function buildRabuWaFormatFromTimeline(timeline, dateDisplay) {
+function buildRabuWaFormatFromTimeline(timeline, dateDisplay, zoomSettings) {
+    if (!zoomSettings ||
+        !zoomSettings.link ||
+        !zoomSettings.meeting_id ||
+        !zoomSettings.passcode) {
+        return "";
+    }
+
     let text = `GMAHK Sepanjang mengundang Anda untuk bergabung ke rapat Zoom yang terjadwal.
 
 Topic: Ibadah Rabu Malam - GMAHK Sepanjang
 *Waktu: ${dateDisplay}; Jam: 19:00 WIB (ontime)*
 
 Join Zoom Meeting
-https://us06web.zoom.us/j/82101187786?pwd=dJOh8nzgiWRMFTkMvxByhbSrbnMtiH.1
+${zoomSettings.link}
 
-Meeting ID: 821 0118 7786
-Passcode: sepanjang
+Meeting ID: ${zoomSettings.meeting_id}
+Passcode: ${zoomSettings.passcode}
 
 
 🌟 *JADWAL PELAYANAN* 
@@ -2534,6 +2625,17 @@ const DB_SCHEMAS = {
             'Dewasa': 'Dewasa',
             'Lansia': 'Lansia'
         }
+    },
+    zoom: {
+        title: "Kredensial Zoom Rabu Malam",
+        supabaseTable: "Tabel Zoom Meeting",
+        orderBy: "id",
+        singleRow: true,
+        columns: {
+            'link': 'Link Zoom Lengkap (dengan pwd)',
+            'meeting_id': 'Meeting ID',
+            'passcode': 'Passcode'
+        }
     }
 };
 
@@ -2550,6 +2652,13 @@ if (supabaseClient) {
         currentAdminSession = session;
         if (!session) {
             appState.isEditingSementara = false;
+            if (currentAdminTab === "zoom") {
+                currentAdminTableData = [];
+                const tableBody = document.getElementById("adminTableBody");
+                const tableHead = document.getElementById("adminTableHead");
+                if (tableBody) tableBody.innerHTML = "";
+                if (tableHead) tableHead.innerHTML = "";
+            }
         }
 
         const loginBtn = document.getElementById('adminLoginBtn');
@@ -2714,6 +2823,7 @@ function closeAdminDashboardView(updateHash = true) {
 function switchAdminTab(tabKey) {
     currentAdminTab = tabKey;
     const config = DB_SCHEMAS[tabKey];
+    const singleRowTable = !!config.singleRow;
 
     document.querySelectorAll('.admin-nav-item, .admin-tab-btn').forEach(btn => btn.classList.remove('active'));
 
@@ -2723,6 +2833,11 @@ function switchAdminTab(tabKey) {
     const titleEl = document.getElementById('adminTableTitle');
     if (titleEl) titleEl.innerText = config.title;
 
+    ["shiftScheduleEarlierBtn", "shiftScheduleLaterBtn", "addAdminTableRowBtn"].forEach(id => {
+        const control = document.getElementById(id);
+        if (control) control.style.display = singleRowTable ? "none" : "inline-flex";
+    });
+
     loadAdminTableData(config.supabaseTable);
 }
 
@@ -2731,6 +2846,7 @@ async function loadAdminTableData(tableName) {
     const thead = document.getElementById('adminTableHead');
 
     if (!tbody || !thead) return;
+    if (tableName === "Tabel Zoom Meeting" && !currentAdminSession) return;
 
     tbody.innerHTML = `<tr><td colspan="10" style="text-align: center; padding: 20px;">Memuat data dari Supabase...</td></tr>`;
     thead.innerHTML = '';
@@ -2745,6 +2861,7 @@ async function loadAdminTableData(tableName) {
             .limit(100);
 
         if (error) throw error;
+        if (tableName === "Tabel Zoom Meeting" && !currentAdminSession) return;
 
         currentAdminTableData = data || [];
         currentSort = { col: 'Tanggal', asc: false };
@@ -2980,7 +3097,7 @@ function renderAdminTable() {
             <td class="col-aksi">
                 <div style="display: flex; gap: 6px;">
                     <button class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.72rem;" onclick="openFormModal('${safeRowJson}')">Edit</button>
-                    <button class="btn btn-danger" style="padding: 4px 10px; font-size: 0.72rem;" onclick="deleteAdminTableData('${safeRowJson}')">Hapus</button>
+                    ${config.singleRow ? '' : `<button class="btn btn-danger" style="padding: 4px 10px; font-size: 0.72rem;" onclick="deleteAdminTableData('${safeRowJson}')">Hapus</button>`}
                 </div>
             </td>
         </tr>`;

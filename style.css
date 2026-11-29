@@ -2636,14 +2636,17 @@ body.dark-theme .admin-content-header h3 {
     height: 8px;
     width: 8px;
 }
+
 .admin-table-container::-webkit-scrollbar-track {
     background: var(--bg-app);
     border-radius: 4px;
 }
+
 .admin-table-container::-webkit-scrollbar-thumb {
     background: var(--border-color);
     border-radius: 4px;
 }
+
 .admin-table-container::-webkit-scrollbar-thumb:hover {
     background: var(--text-muted);
 }
@@ -3551,8 +3554,13 @@ body.dark-theme .mini-icon-circle.gold {
     border-radius: 50%;
 }
 
-.dot.blue { background-color: #3B82F6; }
-.dot.pink { background-color: #EC4899; }
+.dot.blue {
+    background-color: #3B82F6;
+}
+
+.dot.pink {
+    background-color: #EC4899;
+}
 
 .gender-progress-track {
     height: 12px;
@@ -4233,3 +4241,49 @@ body.dark-theme .session-dot.maroon {
     background-color: var(--accent-color);
 }
 
+/* ==========================================
+   FOOTER / DEVELOPER CREDIT
+   ========================================== */
+.home-credit,
+.app-footer {
+    text-align: center;
+    padding: 24px 16px 12px;
+    margin-top: 24px;
+    border-top: 1px dashed var(--border-color);
+}
+
+.home-credit p,
+.app-footer p {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    margin: 4px 0;
+    line-height: 1.5;
+}
+
+.home-credit a,
+.app-footer a,
+.developer-credit a {
+    color: var(--primary-color);
+    text-decoration: none;
+    font-weight: 700;
+    transition: var(--transition);
+    display: inline-block;
+}
+
+.home-credit a:hover,
+.app-footer a:hover,
+.developer-credit a:hover {
+    color: var(--accent-color);
+}
+
+body.dark-theme .home-credit a,
+body.dark-theme .app-footer a,
+body.dark-theme .developer-credit a {
+    color: var(--primary-color);
+}
+
+body.dark-theme .home-credit a:hover,
+body.dark-theme .app-footer a:hover,
+body.dark-theme .developer-credit a:hover {
+    color: var(--accent-light);
+}

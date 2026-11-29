@@ -300,9 +300,10 @@
                 </div>
 
                 <!-- FOOTER -->
-                <footer class="app-footer">
-                    <p>&copy; 2026 - v2.1.0. GMAHK Sepanjang. All rights reserved.</p>
-                    <p class="developer-credit">Developed by <span>Meakhel Gunawan</span></p>
+                <footer class="home-credit">
+                    <p>© 2026 - v2.2.0. GMAHK Sepanjang. All rights reserved.</p>
+                    <p>Developed by <strong><a href="https://github.com/MeakhelG" target="_blank"
+                                rel="noopener noreferrer">Meakhel Gunawan</a></strong></p>
                 </footer>
             </section>
 
@@ -367,21 +368,16 @@
                                     <div
                                         style="display: flex; justify-content: space-between; border-bottom: 1px dashed var(--border-color); padding-bottom: 4px;">
                                         <strong>Meeting ID:</strong>
-                                        <span
-                                            style="font-family: monospace; color: var(--text-main); font-weight: 600;">821
-                                            0118 7786</span>
-                                    </div>
-                                    <div style="display: flex; justify-content: space-between; padding-top: 2px;">
-                                        <strong>Passcode:</strong>
-                                        <span
-                                            style="font-family: monospace; color: var(--text-main); font-weight: 600;">sepanjang</span>
+                                        <span id="zoomMeetingId"
+                                            style="font-family: monospace; color: var(--text-main); font-weight: 600;">-</span>
                                     </div>
                                 </div>
 
                                 <!-- Join Button -->
-                                <a href="https://us06web.zoom.us/j/82101187786?pwd=dJOh8nzgiWRMFTkMvxByhbSrbnMtiH.1"
+                                <a id="zoomJoinLink"
                                     target="_blank" class="btn btn-primary"
-                                    style="margin-top: 6px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 12px; font-size: 0.8rem; text-decoration: none; border-radius: 8px; background-color: #2D8CFF; border-color: #2D8CFF; color: white; font-weight: 700; transition: background-color 0.2s, transform 0.1s; height: auto; box-shadow: 0 2px 4px rgba(45, 140, 255, 0.25);"
+                                    rel="noopener noreferrer"
+                                    style="margin-top: 6px; display: none; align-items: center; justify-content: center; gap: 8px; padding: 10px 12px; font-size: 0.8rem; text-decoration: none; border-radius: 8px; background-color: #2D8CFF; border-color: #2D8CFF; color: white; font-weight: 700; transition: background-color 0.2s, transform 0.1s; height: auto; box-shadow: 0 2px 4px rgba(45, 140, 255, 0.25);"
                                     onmouseover="this.style.backgroundColor='#1a7be6'"
                                     onmouseout="this.style.backgroundColor='#2D8CFF'">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
@@ -494,7 +490,7 @@
                                     <span>Edit</span>
                                 </button>
                                 <button class="btn btn-primary header-action-btn copy-wa-header-btn"
-                                    onclick="copyScheduleText()" title="Salin Format WA">
+                                    onclick="copyScheduleText()" title="Salin Format WA" style="display: none;">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24"
                                         fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
                                         stroke-linejoin="round">
@@ -1480,6 +1476,15 @@
                             </svg>
                             <span>Profil Jemaat</span>
                         </button>
+                        <button class="admin-nav-item" id="btn-adm-zoom" onclick="switchAdminTab('zoom')">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24"
+                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                stroke-linejoin="round">
+                                <rect x="3" y="4" width="18" height="16" rx="3" />
+                                <path d="m10 9 5 3-5 3z" />
+                            </svg>
+                            <span>Kredensial Zoom</span>
+                        </button>
                     </nav>
                 </div>
 
@@ -1491,17 +1496,17 @@
                             <p>Kelola data jadwal ibadah permanen di database server Supabase</p>
                         </div>
                         <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
-                            <button class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.8rem;"
+                            <button id="shiftScheduleEarlierBtn" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.8rem;"
                                 onclick="shiftActiveTableSchedule(-7)"
                                 title="Majukan seluruh tanggal jadwal 1 minggu (-7 hari)">
                                 ◀ Majukan 1 Minggu
                             </button>
-                            <button class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.8rem;"
+                            <button id="shiftScheduleLaterBtn" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.8rem;"
                                 onclick="shiftActiveTableSchedule(7)"
                                 title="Mundurkan seluruh tanggal jadwal 1 minggu (+7 hari)">
                                 Mundurkan 1 Minggu ▶
                             </button>
-                            <button class="btn btn-primary" onclick="openFormModal()">
+                            <button id="addAdminTableRowBtn" class="btn btn-primary" onclick="openFormModal()">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
                                     fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
                                     stroke-linejoin="round">
@@ -1744,7 +1749,7 @@
                         </div>
                         <div class="input-group" style="margin-top: 6px;">
                             <label for="inpKehadiranSS">Jumlah Hadir Sekolah Sabat (Jiwa)</label>
-                            <input type="number" id="inpKehadiranSS" placeholder="0" min="0" value="98" required>
+                            <input type="number" id="inpKehadiranSS" placeholder="Contoh: 98" min="0" required>
                         </div>
 
                         <!-- Sesi 2: Ibadah Khotbah (Patokan Utama) -->
@@ -1754,7 +1759,7 @@
                         </div>
                         <div class="input-group" style="margin-top: 6px;">
                             <label for="inpKehadiranTotal">Jumlah Hadir Ibadah Khotbah (Jiwa)</label>
-                            <input type="number" id="inpKehadiranTotal" placeholder="0" min="0" value="142" required>
+                            <input type="number" id="inpKehadiranTotal" placeholder="Contoh: 142" min="0" required>
                         </div>
                     </div>
                 </div>
